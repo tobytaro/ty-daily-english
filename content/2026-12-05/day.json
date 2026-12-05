@@ -1,0 +1,198 @@
+{
+  "date": "2026-12-05",
+  "title": "Day 1: English Reading for 5 December 2026",
+  "summary": "Two short intermediate articles for Saturday, 5 December 2026, in Hong Kong: ten AI principles agreed at Buckingham Palace, and Friday’s drop in U.S. stocks as Nvidia and other AI shares fell sharply.",
+  "level": "Intermediate English",
+  "topics": ["AI", "the U.S. stock market"],
+  "articles": [
+    {
+      "id": "ai-principles",
+      "title": "Tech Companies Agree to 10 Principles for AI",
+      "audio": null,
+      "sentences": [
+        {
+          "text": "On Friday, 4 December 2026, King Charles III hosted a meeting at Buckingham Palace at which major technology companies agreed to ten guidelines for the development of artificial intelligence.",
+          "paragraph": 1
+        },
+        {
+          "text": "The guidelines are called the Dumfries House Principles, named after a summit the king held at Dumfries House in Scotland in September.",
+          "paragraph": 1
+        },
+        {
+          "text": "The Ditchley Foundation, which published the principles, said participants included people from Google DeepMind, Nvidia, OpenAI, Anthropic, Microsoft, Amazon, and other companies, as well as voices from government and universities.",
+          "paragraph": 1
+        },
+        {
+          "text": "The principles describe AI as an “essential engine of human progress.”",
+          "paragraph": 1
+        },
+        {
+          "text": "They also say that AI must serve human beings and the environment, and that people must remain accountable when the stakes are high.",
+          "paragraph": 1
+        },
+        {
+          "text": "The King warned that the world had “little time to lose” in making sure AI is developed in a responsible way.",
+          "paragraph": 2
+        },
+        {
+          "text": "Google DeepMind’s Demis Hassabis, who spoke at the event, said humans should always stay in control of the technology.",
+          "paragraph": 2
+        },
+        {
+          "text": "The Ditchley Foundation said the principles are not meant to create a new system of rules or regulation.",
+          "paragraph": 2
+        },
+        {
+          "text": "BBC News and POLITICO reported that the guidelines are voluntary, meaning companies have agreed to them but are not legally required to follow them.",
+          "paragraph": 2
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "principle / guideline",
+          "meaning": "A basic idea or rule that is meant to guide decisions."
+        },
+        {
+          "word": "summit",
+          "meaning": "An important meeting, often between leaders."
+        },
+        {
+          "word": "accountable",
+          "meaning": "Responsible for decisions and their results."
+        },
+        {
+          "word": "voluntary",
+          "meaning": "Done by choice, not required by law."
+        },
+        {
+          "word": "regulation",
+          "meaning": "Official rules set by a government or authority."
+        },
+        {
+          "word": "the stakes are high",
+          "meaning": "The possible results matter a great deal, and a mistake could cause serious harm."
+        }
+      ]
+    },
+    {
+      "id": "us-stocks",
+      "title": "U.S. Stocks Fall as Nvidia and Other AI Shares Drop Sharply",
+      "audio": null,
+      "sentences": [
+        {
+          "text": "U.S. stocks closed lower on Friday, 4 December 2026, as shares of companies tied to artificial intelligence fell sharply.",
+          "paragraph": 1
+        },
+        {
+          "text": "According to CNBC and Reuters, the S&P 500 dropped 1.47% to 7,297.07, the Nasdaq Composite fell 2.37% to 24,186.78, and the Dow Jones Industrial Average lost 396.08 points, or 0.77%, to close at 50,760.79.",
+          "paragraph": 1
+        },
+        {
+          "text": "Reuters reported that Nvidia, a leading chip company in the AI industry, tumbled 7.8% after Semafor reported that the company was likely to delay its quarterly filing with U.S. regulators.",
+          "paragraph": 1
+        },
+        {
+          "text": "CNBC said other chipmakers also fell, with Broadcom and Advanced Micro Devices each down around 8%.",
+          "paragraph": 1
+        },
+        {
+          "text": "The Associated Press said the sharp drops in Nvidia and other AI stocks wiped out Wall Street’s gains for the week.",
+          "paragraph": 2
+        },
+        {
+          "text": "CNBC and Reuters reported that, for the week as a whole, the S&P 500 and the Dow were about flat, while the Nasdaq rose 0.2%.",
+          "paragraph": 2
+        },
+        {
+          "text": "Investors also studied a weak U.S. jobs report for November, which showed an unexpected drop of 6,000 jobs.",
+          "paragraph": 2
+        },
+        {
+          "text": "Economists surveyed by Dow Jones had expected employers to add 86,000 jobs.",
+          "paragraph": 2
+        },
+        {
+          "text": "The unemployment rate, however, fell to 4.0%.",
+          "paragraph": 2
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "closed lower",
+          "meaning": "Finished the trading day at a lower price than the day before."
+        },
+        {
+          "word": "index",
+          "meaning": "A number that tracks a group of stocks, used to show how the market is doing. The S&P 500, the Nasdaq, and the Dow are well-known examples."
+        },
+        {
+          "word": "chipmaker",
+          "meaning": "A company that makes computer chips, which are essential for many AI systems."
+        },
+        {
+          "word": "quarterly filing",
+          "meaning": "A formal financial report that a public company must send to regulators every three months."
+        },
+        {
+          "word": "wipe out",
+          "meaning": "To cancel or remove earlier gains, so that little or nothing is left."
+        },
+        {
+          "word": "unemployment rate",
+          "meaning": "The share of people in the labor force who do not have a job but are looking for one."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Ditchley launches the Dumfries House Principles on AI",
+      "site": "The Ditchley Foundation",
+      "date": "4 December 2026",
+      "href": "https://www.ditchley.com/news/ditchley-launches-the-dumfries-house-principles-on-ai"
+    },
+    {
+      "title": "Tech giants agree to 10 rules for AI development after meeting with the King",
+      "site": "BBC News",
+      "date": "4 December 2026",
+      "href": "https://www.bbc.co.uk/news/articles/cq4gnw481y3mo"
+    },
+    {
+      "title": "King Charles leads tech giants in agreement for 10 rules for future of AI",
+      "site": "ABC News",
+      "date": "5 December 2026",
+      "href": "https://www.abc.net.au/news/2026-12-05/king-charles-tech-giants-set-out-ai-principles/107465164"
+    },
+    {
+      "title": "Big Tech sets new AI ‘principles’ with King Charles III",
+      "site": "POLITICO",
+      "date": "4 December 2026",
+      "href": "https://www.politico.eu/article/big-tech-ai-principles-king-charles-andy-burnham-anthropic-openai-deepmind/"
+    },
+    {
+      "title": "Dow drops nearly 400 points, Nasdaq loses 2% as Nvidia leads tech sell-off",
+      "site": "CNBC",
+      "date": "4 December 2026",
+      "href": "https://www.cnbc.com/2026/12/03/stock-market-today-live-updates.html"
+    },
+    {
+      "title": "Sharp drops for Nvidia and other AI stocks wipe out Wall Street’s gain for the week",
+      "site": "Associated Press",
+      "date": "4 December 2026",
+      "href": "https://apnews.com/article/stocks-markets-bitcoin-rates-oil-241e864d287230b0b68d809d508db46d"
+    },
+    {
+      "title": "How major US stock indexes fared Friday 12/4/2026",
+      "site": "Associated Press",
+      "date": "4 December 2026",
+      "href": "https://apnews.com/article/stocks-dow-nasdaq-wall-street-3bc4ddd96bd53fd0f3b81dafae86ad06"
+    },
+    {
+      "title": "Wall Street records sharp drop as Nvidia sparks fresh AI worries",
+      "site": "Reuters (via Investing.com)",
+      "date": "4 December 2026",
+      "href": "https://www.investing.com/news/economy-news/wall-st-futures-retreat-as-openai-report-rekindles-ai-concerns-5066825"
+    }
+  ],
+  "notes": "Each day has two topics from the list. Day 1 (today): AI and the U.S. stock market. Day 2: crypto and sports (tennis and football). Day 3: travel and healthy lifestyle. After Day 3, the cycle starts again."
+}

@@ -1,0 +1,150 @@
+import type { ContentIndex, DayContent, Sentence } from '../types/content';
+
+export async function fetchContentIndex(): Promise<ContentIndex> {
+  const res = await fetch('/content/index.json', { cache: 'no-cache' });
+  if (!res.ok) {
+    throw new Error(`Could not load reading index (${res.status})`);
+  }
+  return (await res.json()) as ContentIndex;
+}
+
+export async function fetchDayContent(date: string): Promise<DayContent> {
+  const safeDate = encodeURIComponent(date);
+  const res = await fetch(`/content/${safeDate}/day.json`, { cache: 'no-cache' });
+  if (!res.ok) {
+    throw new Error(`Could not load reading for ${date} (${res.status})`);
+  }
+  return (await res.json()) as DayContent;
+}
+
+export function resolveArticleAudioUrl(
+  dayDate: string,
+  audio?: string | null,
+): string | null {
+  if (!audio || !audio.trim()) return null;
+  const trimmed = audio.trim();
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  return `/content/${encodeURIComponent(dayDate)}/${encodeURIComponent(trimmed)}`;
+}
+
+export function isTimedSentence(
+  sentence: Sentence,
+): sentence is Sentence & { start: number; end: number } {
+  return (
+    typeof sentence.start === 'number' &&
+    Number.isFinite(sentence.start) &&
+    typeof sentence.end === 'number' &&
+    Number.isFinite(sentence.end) &&
+    sentence.end > sentence.start
+  );
+}
+
+export function hasSentenceTimings(sentences: Sentence[]): boolean {
+  return sentences.some(isTimedSentence);
+}
+
+export function findActiveSentenceIndex(
+  sentences: Sentence[],
+  currentTime: number,
+): number {
+  if (!Number.isFinite(currentTime) || currentTime < 0) return -1;
+  if (!hasSentenceTimings(sentences)) return -1;
+
+  for (let i = 0; i < sentences.length; i += 1) {
+    const s = sentences[i];
+    if (!isTimedSentence(s)) continue;
+    if (currentTime >= s.start && currentTime < s.end) {
+      return i;
+    }
+  }
+
+  // If audio reached the very end of the last timed sentence, keep it highlighted briefly
+  for (let i = sentences.length - 1; i >= 0; i -= 1) {
+    const s = sentences[i];
+    if (isTimedSentence(s) && currentTime >= s.start && currentTime <= s.end + 0.15) {
+      return i;
+    }
+  }
+
+  return -1;
+}
+
+export interface IndexedSentence {
+  index: number;
+  sentence: Sentence;
+}
+
+export function groupSentencesIntoParagraphs(
+  sentences: Sentence[],
+): IndexedSentence[][] {
+  const groups: IndexedSentence[][] = [];
+  let currentKey: number | undefined;
+  let currentGroup: IndexedSentence[] = [];
+
+  sentences.forEach((sentence, index) => {
+    const key = sentence.paragraph;
+    if (currentGroup.length === 0) {
+      currentKey = key;
+      currentGroup.push({ index, sentence });
+      return;
+    }
+
+    if (key !== undefined && key !== currentKey) {
+      groups.push(currentGroup);
+      currentKey = key;
+      currentGroup = [{ index, sentence }];
+      return;
+    }
+
+    currentGroup.push({ index, sentence });
+  });
+
+  if (currentGroup.length > 0) {
+    groups.push(currentGroup);
+  }
+
+  return groups;
+}
+
+export function formatDayDate(dateStr: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return dateStr;
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10) - 1;
+  const day = Number.parseInt(match[3], 10);
+  const utcDate = new Date(Date.UTC(year, month, day));
+
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(utcDate);
+}
+
+export function formatShortDate(dateStr: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return dateStr;
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10) - 1;
+  const day = Number.parseInt(match[3], 10);
+  const utcDate = new Date(Date.UTC(year, month, day));
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(utcDate);
+}
+
+export function formatAudioTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const totalSeconds = Math.floor(seconds);
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
