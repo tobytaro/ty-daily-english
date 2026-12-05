@@ -38,6 +38,7 @@ export function DayReader({
     getStoredPlaybackRate(),
   );
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlayerExpanded, setIsPlayerExpanded] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -129,6 +130,10 @@ export function DayReader({
     },
     [activeArticleId],
   );
+
+  const handleTogglePlayerExpanded = useCallback(() => {
+    setIsPlayerExpanded((prev) => !prev);
+  }, []);
 
   const handleTogglePlay = useCallback(() => {
     const audio = audioRef.current;
@@ -369,7 +374,7 @@ export function DayReader({
   }, [activeAudioUrl, audioError, isPlaying, currentTime, duration, playbackRate]);
 
   return (
-    <div className="reader-shell">
+    <div className={`reader-shell${isPlayerExpanded ? ' is-player-expanded' : ''}`}>
       <main className="reader-main">
         {showArchiveBackLink && (
           <div className="breadcrumb-row">
@@ -498,11 +503,13 @@ export function DayReader({
         audioUrl={activeAudioUrl}
         hasTimings={activeHasTimings}
         audioRef={audioRef}
+        isExpanded={isPlayerExpanded}
         isPlaying={isPlaying}
         currentTime={currentTime}
         duration={duration}
         playbackRate={playbackRate}
         audioError={audioError}
+        onToggleExpanded={handleTogglePlayerExpanded}
         onSelectArticle={handleSelectArticle}
         onTogglePlay={handleTogglePlay}
         onSeek={handleSeek}
