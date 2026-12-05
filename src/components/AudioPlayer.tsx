@@ -109,31 +109,33 @@ export function AudioPlayer({
 
         {!isExpanded ? (
           <div className="player-compact-bar">
-            <button
-              type="button"
-              className="play-btn is-compact"
-              disabled={!hasAudio}
-              onClick={onTogglePlay}
-              aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-            >
-              {playPauseIcon}
-            </button>
+            <div className="player-compact-leading">
+              <button
+                type="button"
+                className="play-btn is-compact"
+                disabled={!hasAudio}
+                onClick={onTogglePlay}
+                aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
+              >
+                {playPauseIcon}
+              </button>
 
-            <div className="player-compact-meta">
-              <span className="player-track-title">
-                {activeArticle ? activeArticle.title : 'No article selected'}
-              </span>
-              {!hasAudio ? (
-                <span className="player-compact-sub" role="status">
-                  {audioError ?? 'Audio not yet available.'}
+              <div className="player-compact-meta">
+                <span className="player-track-title">
+                  {activeArticle ? activeArticle.title : 'No article selected'}
                 </span>
-              ) : (
-                <span className="player-compact-sub">
-                  {formatAudioTime(clampedTime)} /{' '}
-                  {maxDuration ? formatAudioTime(maxDuration) : '--:--'}
-                  {playbackRate !== 1 ? ` · ${playbackRate}×` : ''}
-                </span>
-              )}
+                {!hasAudio ? (
+                  <span className="player-compact-sub" role="status">
+                    {audioError ?? 'Audio not yet available.'}
+                  </span>
+                ) : (
+                  <span className="player-compact-sub">
+                    {formatAudioTime(clampedTime)} /{' '}
+                    {maxDuration ? formatAudioTime(maxDuration) : '--:--'}
+                    {playbackRate !== 1 ? ` · ${playbackRate}×` : ''}
+                  </span>
+                )}
+              </div>
             </div>
 
             <button

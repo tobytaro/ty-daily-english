@@ -404,28 +404,30 @@ export function DayReader({
         )}
 
         <header className="edition-header">
-          <div className="edition-meta">
-            <time dateTime={day.date} className="edition-date">
-              {formatDayDate(day.date)}
-            </time>
-            <span className="meta-dot" aria-hidden="true">
-              ·
-            </span>
-            <span className="edition-level">{day.level}</span>
+          <div className="edition-intro">
+            <div className="edition-meta">
+              <time dateTime={day.date} className="edition-date">
+                {formatDayDate(day.date)}
+              </time>
+              <span className="meta-dot" aria-hidden="true">
+                ·
+              </span>
+              <span className="edition-level">{day.level}</span>
+            </div>
+
+            <h1 className="edition-title">{day.title}</h1>
+            <p className="edition-summary">{day.summary}</p>
+
+            {day.topics.length > 0 && (
+              <ul className="topic-list" aria-label="Topics">
+                {day.topics.map((topic) => (
+                  <li key={topic} className="topic-pill">
+                    {topic}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-
-          <h1 className="edition-title">{day.title}</h1>
-          <p className="edition-summary">{day.summary}</p>
-
-          {day.topics.length > 0 && (
-            <ul className="topic-list" aria-label="Topics">
-              {day.topics.map((topic) => (
-                <li key={topic} className="topic-pill">
-                  {topic}
-                </li>
-              ))}
-            </ul>
-          )}
 
           {day.articles.length > 1 && (
             <nav className="article-jump-nav" aria-label="Jump to article">
@@ -464,36 +466,40 @@ export function DayReader({
           })}
         </div>
 
-        {day.sources.length > 0 && (
-          <section className="sources-section" aria-labelledby="sources-heading">
-            <h2 id="sources-heading" className="section-label">
-              Sources
-            </h2>
-            <ol className="sources-list">
-              {day.sources.map((source) => (
-                <li key={source.href} className="source-item">
-                  <a
-                    href={source.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="source-link"
-                  >
-                    {source.title}
-                  </a>
-                  <span className="source-meta">
-                    {source.site} · {source.date}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
+        {(day.sources.length > 0 || day.notes) && (
+          <div className="edition-footer">
+            {day.sources.length > 0 && (
+              <section className="sources-section" aria-labelledby="sources-heading">
+                <h2 id="sources-heading" className="section-label">
+                  Sources
+                </h2>
+                <ol className="sources-list">
+                  {day.sources.map((source) => (
+                    <li key={source.href} className="source-item">
+                      <a
+                        href={source.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="source-link"
+                      >
+                        {source.title}
+                      </a>
+                      <span className="source-meta">
+                        {source.site} · {source.date}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
 
-        {day.notes && (
-          <aside className="edition-notes" aria-label="Notes">
-            <h2 className="section-label">Schedule Note</h2>
-            <p className="notes-text">{day.notes}</p>
-          </aside>
+            {day.notes && (
+              <aside className="edition-notes" aria-label="Notes">
+                <h2 className="section-label">Schedule Note</h2>
+                <p className="notes-text">{day.notes}</p>
+              </aside>
+            )}
+          </div>
         )}
       </main>
 

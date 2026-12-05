@@ -215,7 +215,7 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         background_color: '#FAF8F4',
-        theme_color: '#1D4E5F',
+        theme_color: '#FAF8F4',
         icons: [
           {
             src: '/pwa-192x192.png',
