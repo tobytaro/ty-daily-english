@@ -20,10 +20,18 @@ export interface VocabularyItem {
   meaning: string;
 }
 
+export interface ArticleImage {
+  file?: string | null;
+  alt?: string | null;
+  credit?: string | null;
+  href?: string | null;
+}
+
 export interface Article {
   id: string;
   title: string;
   audio?: string | null;
+  image?: ArticleImage | null;
   sentences: Sentence[];
   vocabulary: VocabularyItem[];
 }

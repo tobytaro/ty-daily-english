@@ -4,6 +4,7 @@ import {
   formatDayDate,
   hasSentenceTimings,
   resolveArticleAudioUrl,
+  resolveArticleImageUrl,
 } from '../lib/content';
 import type { AppRoute } from '../lib/router';
 import {
@@ -447,12 +448,14 @@ export function DayReader({
         <div className="articles-stack">
           {day.articles.map((article, idx) => {
             const url = resolveArticleAudioUrl(day.date, article.audio);
+            const imageUrl = resolveArticleImageUrl(day.date, article.image);
             const isSelected = activeArticle?.id === article.id;
             return (
               <ArticleCard
                 key={article.id}
                 article={article}
                 articleNumber={idx + 1}
+                imageUrl={imageUrl}
                 hasAudio={Boolean(url) && !(isSelected && Boolean(audioError))}
                 isActiveArticle={isSelected}
                 isPlaying={isPlaying}

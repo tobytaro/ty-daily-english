@@ -8,6 +8,7 @@ export type ApiResponse = ServerResponse;
 
 export const JSON_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 export const AUDIO_CACHE_CONTROL = 'public, max-age=3600, stale-while-revalidate=86400';
+export const IMAGE_CACHE_CONTROL = 'public, max-age=86400, stale-while-revalidate=604800';
 export const NO_STORE_CACHE_CONTROL = 'no-store';
 
 export function sendJson(

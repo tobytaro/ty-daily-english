@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   groupSentencesIntoParagraphs,
   hasSentenceTimings,
   isTimedSentence,
+  resolveSafeExternalHref,
 } from '../lib/content';
 import type { Article } from '../types/content';
 
 interface ArticleCardProps {
   article: Article;
   articleNumber: number;
+  imageUrl: string | null;
   hasAudio: boolean;
   isActiveArticle: boolean;
   isPlaying: boolean;
@@ -20,6 +22,7 @@ interface ArticleCardProps {
 export function ArticleCard({
   article,
   articleNumber,
+  imageUrl,
   hasAudio,
   isActiveArticle,
   isPlaying,
@@ -28,6 +31,17 @@ export function ArticleCard({
   onSentenceTap,
 }: ArticleCardProps) {
   const sentenceRefs = useRef<Map<number, HTMLSpanElement>>(new Map());
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
+
+  const imageAlt =
+    typeof article.image?.alt === 'string' ? article.image.alt.trim() : '';
+  const imageCredit =
+    typeof article.image?.credit === 'string' ? article.image.credit.trim() : '';
+  const imageHref = resolveSafeExternalHref(article.image?.href);
   const paragraphs = useMemo(
     () => groupSentencesIntoParagraphs(article.sentences),
     [article.sentences],
@@ -83,6 +97,36 @@ export function ArticleCard({
         <h2 id={`heading-${article.id}`} className="article-title">
           {article.title}
         </h2>
+
+        {imageUrl && !imageFailed && (
+          <figure className="article-figure">
+            <img
+              src={imageUrl}
+              alt={imageAlt}
+              className="article-image"
+              loading="lazy"
+              decoding="async"
+              onError={() => setImageFailed(true)}
+            />
+            {imageCredit && (
+              <figcaption className="article-credit">
+                <span className="article-credit-label">Photo: </span>
+                {imageHref ? (
+                  <a
+                    href={imageHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="article-credit-link"
+                  >
+                    {imageCredit}
+                  </a>
+                ) : (
+                  <span>{imageCredit}</span>
+                )}
+              </figcaption>
+            )}
+          </figure>
+        )}
 
         {timed && (
           <p className="sync-hint">

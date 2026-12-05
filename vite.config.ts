@@ -15,6 +15,12 @@ const MIME_TYPES: Record<string, string> = {
   '.m4a': 'audio/mp4',
   '.wav': 'audio/wav',
   '.ogg': 'audio/ogg',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
 };
 
 function hasDriveCredentialsInEnv(): boolean {
@@ -117,8 +123,20 @@ function localApiDevPlugin(): Plugin {
           return next();
         }
 
-        const cleanPath = decodeURIComponent(req.url.split('?')[0]);
-        const segments = cleanPath.split('/').filter(Boolean);
+        const rawPath = req.url.split('?')[0];
+        let segments: string[];
+        try {
+          segments = rawPath
+            .split('/')
+            .filter(Boolean)
+            .map((segment) => decodeURIComponent(segment));
+        } catch {
+          res.statusCode = 400;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(JSON.stringify({ error: 'Invalid request path.' }));
+          return;
+        }
 
         // When Drive service-account env vars are configured locally, execute the real Vercel API handlers.
         if (hasDriveCredentialsInEnv()) {
@@ -133,6 +151,10 @@ function localApiDevPlugin(): Plugin {
               query.date = segments[1];
             } else if (segments.length === 3 && segments[0] === 'audio') {
               modulePath = '/api/audio/[date]/[filename].ts';
+              query.date = segments[1];
+              query.filename = segments[2];
+            } else if (segments.length === 3 && segments[0] === 'image') {
+              modulePath = '/api/image/[date]/[filename].ts';
               query.date = segments[1];
               query.filename = segments[2];
             }
@@ -190,6 +212,37 @@ function localApiDevPlugin(): Plugin {
             res,
             path.resolve(contentRoot, date, filename),
             'no-cache',
+          );
+          return;
+        }
+
+        if (segments[0] === 'image') {
+          if (segments.length !== 3) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(JSON.stringify({ error: 'Invalid image request.' }));
+            return;
+          }
+          const [, date, filename] = segments;
+          if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            !filename ||
+            filename.includes('..') ||
+            filename.includes('/') ||
+            filename.includes('\\')
+          ) {
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(JSON.stringify({ error: 'Invalid image request.' }));
+            return;
+          }
+          serveLocalFile(
+            req,
+            res,
+            path.resolve(contentRoot, date, path.basename(filename)),
+            'public, max-age=86400, stale-while-revalidate=604800',
           );
           return;
         }

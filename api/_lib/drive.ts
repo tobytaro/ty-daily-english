@@ -18,6 +18,15 @@ const AUDIO_MIME_TYPES: Record<string, string> = {
   '.ogg': 'audio/ogg',
 };
 
+const IMAGE_MIME_TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+};
+
 export interface ServiceAccountCredentials {
   clientEmail: string;
   privateKey: string;
@@ -105,6 +114,32 @@ export function isValidAudioFilename(value: string): boolean {
 export function getAudioContentType(filename: string, fallbackMimeType?: string): string {
   const ext = path.extname(filename).toLowerCase();
   return AUDIO_MIME_TYPES[ext] ?? fallbackMimeType ?? 'audio/mpeg';
+}
+
+export function isValidImageFilename(value: string): boolean {
+  if (
+    !value ||
+    value.includes('..') ||
+    value.includes('/') ||
+    value.includes('\\') ||
+    path.isAbsolute(value) ||
+    path.posix.basename(value) !== value ||
+    path.win32.basename(value) !== value
+  ) {
+    return false;
+  }
+  return /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\.(png|jpe?g|webp|gif|avif)$/i.test(value);
+}
+
+export function getImageContentType(filename: string, fallbackMimeType?: string): string {
+  const ext = path.extname(filename).toLowerCase();
+  if (IMAGE_MIME_TYPES[ext]) {
+    return IMAGE_MIME_TYPES[ext];
+  }
+  if (fallbackMimeType && fallbackMimeType.toLowerCase().startsWith('image/')) {
+    return fallbackMimeType;
+  }
+  return 'application/octet-stream';
 }
 
 export function parseByteRange(
@@ -447,6 +482,19 @@ export async function resolveDayAudioFile(
   });
   if (!folder) return null;
   return findChildByName(folder.id, filename, 'file', { bypassCache });
+}
+
+export async function resolveDayImageFile(
+  date: string,
+  filename: string,
+  bypassCache = false,
+): Promise<DriveFileMeta | null> {
+  const safeFilename = path.posix.basename(filename);
+  const folder = await findChildByName(getDriveRootFolderId(), date, 'folder', {
+    bypassCache,
+  });
+  if (!folder) return null;
+  return findChildByName(folder.id, safeFilename, 'file', { bypassCache });
 }
 
 async function fetchDriveMedia(

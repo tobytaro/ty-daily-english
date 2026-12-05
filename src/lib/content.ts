@@ -1,4 +1,4 @@
-import type { ContentIndex, DayContent, Sentence } from '../types/content';
+import type { ArticleImage, ContentIndex, DayContent, Sentence } from '../types/content';
 
 export async function fetchContentIndex(): Promise<ContentIndex> {
   const res = await fetch('/api/index', { cache: 'no-cache' });
@@ -38,6 +38,50 @@ export function resolveArticleAudioUrl(
   if (!filename) return null;
 
   return `/api/audio/${encodeURIComponent(dayDate)}/${encodeURIComponent(filename)}`;
+}
+
+export function resolveArticleImageUrl(
+  dayDate: string,
+  image?: ArticleImage | null,
+): string | null {
+  if (!image || typeof image !== 'object') return null;
+  const rawFile = typeof image.file === 'string' ? image.file.trim() : '';
+  if (!rawFile) return null;
+
+  // Never allow direct browser requests to Google Drive, news hrefs, or external/scheme URLs.
+  if (
+    /^https?:\/\//i.test(rawFile) ||
+    rawFile.startsWith('//') ||
+    /^[a-z][a-z0-9+.-]*:/i.test(rawFile)
+  ) {
+    return null;
+  }
+
+  // Reject path traversal or nested paths; require a plain filename only.
+  if (
+    rawFile.includes('..') ||
+    rawFile.includes('/') ||
+    rawFile.includes('\\')
+  ) {
+    return null;
+  }
+
+  return `/api/image/${encodeURIComponent(dayDate)}/${encodeURIComponent(rawFile)}`;
+}
+
+export function resolveSafeExternalHref(href?: string | null): string | null {
+  if (typeof href !== 'string') return null;
+  const trimmed = href.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function isTimedSentence(
