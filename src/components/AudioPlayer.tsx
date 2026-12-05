@@ -100,7 +100,7 @@ export function AudioPlayer({
             </span>
             {!hasAudio ? (
               <span className="player-status-note" role="status">
-                {audioError ?? 'Audio not yet available'}
+                {audioError ?? 'Audio not yet available.'}
               </span>
             ) : !hasTimings ? (
               <span className="player-status-note">

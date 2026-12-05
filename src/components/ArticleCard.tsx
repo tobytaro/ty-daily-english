@@ -74,7 +74,7 @@ export function ArticleCard({
                 ? 'Selected in player'
                 : 'Load in player'
             : isActiveArticle
-              ? 'Audio not yet available'
+              ? 'Audio not yet available.'
               : 'Select in player'}
         </button>
       </div>

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
@@ -16,107 +17,185 @@ const MIME_TYPES: Record<string, string> = {
   '.ogg': 'audio/ogg',
 };
 
-function copyContentDir(srcDir: string, destDir: string): void {
-  if (!fs.existsSync(srcDir)) return;
-  fs.mkdirSync(destDir, { recursive: true });
-
-  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') || entry.name === 'README.md') {
-      continue;
-    }
-    const srcPath = path.join(srcDir, entry.name);
-    const destPath = path.join(destDir, entry.name);
-
-    if (entry.isDirectory()) {
-      copyContentDir(srcPath, destPath);
-    } else if (entry.isFile()) {
-      fs.copyFileSync(srcPath, destPath);
-    }
-  }
+function hasDriveCredentialsInEnv(): boolean {
+  const rawJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
+  if (rawJson) return true;
+  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim();
+  const key = process.env.GOOGLE_PRIVATE_KEY?.trim();
+  return Boolean(email && key);
 }
 
-function contentDirPlugin(): Plugin {
-  let outDir = 'dist';
+function serveLocalFile(
+  req: IncomingMessage,
+  res: ServerResponse,
+  targetPath: string,
+  cacheControl: string,
+): void {
+  if (!targetPath.startsWith(contentRoot + path.sep) && targetPath !== contentRoot) {
+    res.statusCode = 403;
+    res.end('Forbidden');
+    return;
+  }
 
+  if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
+    res.statusCode = 404;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify({ error: 'Not found.' }));
+    return;
+  }
+
+  const stat = fs.statSync(targetPath);
+  const ext = path.extname(targetPath).toLowerCase();
+  const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
+
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Cache-Control', cacheControl);
+
+  const rangeHeader = req.headers.range;
+  if (rangeHeader) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+    if (!match || (!match[1] && !match[2])) {
+      res.statusCode = 416;
+      res.setHeader('Content-Range', `bytes */${stat.size}`);
+      res.end();
+      return;
+    }
+
+    let start: number;
+    let end: number;
+    if (!match[1]) {
+      const suffix = Number.parseInt(match[2], 10);
+      if (Number.isNaN(suffix) || suffix <= 0) {
+        res.statusCode = 416;
+        res.setHeader('Content-Range', `bytes */${stat.size}`);
+        res.end();
+        return;
+      }
+      start = Math.max(stat.size - suffix, 0);
+      end = stat.size - 1;
+    } else {
+      start = Number.parseInt(match[1], 10);
+      end = match[2] ? Number.parseInt(match[2], 10) : stat.size - 1;
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= stat.size) {
+        res.statusCode = 416;
+        res.setHeader('Content-Range', `bytes */${stat.size}`);
+        res.end();
+        return;
+      }
+      end = Math.min(end, stat.size - 1);
+    }
+
+    res.statusCode = 206;
+    res.setHeader('Content-Range', `bytes ${start}-${end}/${stat.size}`);
+    res.setHeader('Content-Length', end - start + 1);
+
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    fs.createReadStream(targetPath, { start, end }).pipe(res);
+    return;
+  }
+
+  res.statusCode = 200;
+  res.setHeader('Content-Length', stat.size);
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+  fs.createReadStream(targetPath).pipe(res);
+}
+
+function localApiDevPlugin(): Plugin {
   return {
-    name: 'daily-english-content-dir',
-    configResolved(config) {
-      outDir = config.build.outDir;
-    },
+    name: 'daily-english-local-api',
     configureServer(server) {
-      server.middlewares.use('/content', (req, res, next) => {
+      server.middlewares.use('/api', async (req, res, next) => {
         if (!req.url || (req.method !== 'GET' && req.method !== 'HEAD')) {
           return next();
         }
 
         const cleanPath = decodeURIComponent(req.url.split('?')[0]);
-        const targetPath = path.resolve(contentRoot, `.${cleanPath}`);
+        const segments = cleanPath.split('/').filter(Boolean);
 
-        if (!targetPath.startsWith(contentRoot + path.sep) && targetPath !== contentRoot) {
-          res.statusCode = 403;
-          res.end('Forbidden');
-          return;
-        }
+        // When Drive service-account env vars are configured locally, execute the real Vercel API handlers.
+        if (hasDriveCredentialsInEnv()) {
+          try {
+            let modulePath: string | null = null;
+            const query: Record<string, string> = {};
 
-        if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
-          res.statusCode = 404;
-          res.end('Not found');
-          return;
-        }
+            if (segments.length === 1 && segments[0] === 'index') {
+              modulePath = '/api/index.ts';
+            } else if (segments.length === 2 && segments[0] === 'day') {
+              modulePath = '/api/day/[date].ts';
+              query.date = segments[1];
+            } else if (segments.length === 3 && segments[0] === 'audio') {
+              modulePath = '/api/audio/[date]/[filename].ts';
+              query.date = segments[1];
+              query.filename = segments[2];
+            }
 
-        const stat = fs.statSync(targetPath);
-        const ext = path.extname(targetPath).toLowerCase();
-        const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
+            if (!modulePath) {
+              return next();
+            }
 
-        res.setHeader('Content-Type', contentType);
-        res.setHeader('Accept-Ranges', 'bytes');
-        res.setHeader('Cache-Control', 'no-cache');
-
-        const rangeHeader = req.headers.range;
-        if (rangeHeader) {
-          const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
-          if (!match) {
-            res.statusCode = 416;
-            res.setHeader('Content-Range', `bytes */${stat.size}`);
-            res.end();
+            const mod = (await server.ssrLoadModule(modulePath)) as {
+              default?: (
+                r: IncomingMessage & { query?: Record<string, string> },
+                s: ServerResponse,
+              ) => Promise<void> | void;
+            };
+            if (typeof mod.default === 'function') {
+              const apiReq = Object.assign(req, { query });
+              await mod.default(apiReq, res);
+              return;
+            }
+          } catch (err) {
+            server.ssrFixStacktrace(err as Error);
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ error: 'Local API handler error.' }));
             return;
           }
+        }
 
-          const start = match[1] ? Number.parseInt(match[1], 10) : 0;
-          const end = match[2] ? Number.parseInt(match[2], 10) : stat.size - 1;
-
-          if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= stat.size) {
-            res.statusCode = 416;
-            res.setHeader('Content-Range', `bytes */${stat.size}`);
-            res.end();
-            return;
-          }
-
-          const clampedEnd = Math.min(end, stat.size - 1);
-          res.statusCode = 206;
-          res.setHeader('Content-Range', `bytes ${start}-${clampedEnd}/${stat.size}`);
-          res.setHeader('Content-Length', clampedEnd - start + 1);
-
-          if (req.method === 'HEAD') {
-            res.end();
-            return;
-          }
-          fs.createReadStream(targetPath, { start, end: clampedEnd }).pipe(res);
+        // Fallback for offline local UI development when Drive env vars are not set.
+        if (segments.length === 1 && segments[0] === 'index') {
+          serveLocalFile(
+            req,
+            res,
+            path.resolve(contentRoot, 'index.json'),
+            'public, max-age=60, stale-while-revalidate=300',
+          );
           return;
         }
 
-        res.statusCode = 200;
-        res.setHeader('Content-Length', stat.size);
-        if (req.method === 'HEAD') {
-          res.end();
+        if (segments.length === 2 && segments[0] === 'day') {
+          const date = segments[1];
+          serveLocalFile(
+            req,
+            res,
+            path.resolve(contentRoot, date, 'day.json'),
+            'public, max-age=60, stale-while-revalidate=300',
+          );
           return;
         }
-        fs.createReadStream(targetPath).pipe(res);
+
+        if (segments.length === 3 && segments[0] === 'audio') {
+          const [, date, filename] = segments;
+          serveLocalFile(
+            req,
+            res,
+            path.resolve(contentRoot, date, filename),
+            'no-cache',
+          );
+          return;
+        }
+
+        return next();
       });
-    },
-    closeBundle() {
-      const destContentDir = path.resolve(__dirname, outDir, 'content');
-      copyContentDir(contentRoot, destContentDir);
     },
   };
 }
@@ -124,7 +203,7 @@ function contentDirPlugin(): Plugin {
 export default defineConfig({
   plugins: [
     react(),
-    contentDirPlugin(),
+    localApiDevPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
@@ -161,13 +240,13 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/content\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/content\//],
         runtimeCaching: [
           {
-            urlPattern: /\/content\/.*\.json$/,
+            urlPattern: /\/api\/(index|day\/[^/]+)$/,
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'daily-english-content-v1',
+              cacheName: 'daily-english-api-v1',
               networkTimeoutSeconds: 4,
               expiration: {
                 maxEntries: 120,

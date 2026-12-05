@@ -249,7 +249,7 @@ export function DayReader({
   const handleAudioError = useCallback(() => {
     if (!activeAudioUrl) return;
     setIsPlaying(false);
-    setAudioError('Audio file could not be loaded');
+    setAudioError('Audio not yet available.');
   }, [activeAudioUrl]);
 
   // Media Session API for iPhone/iPad lock screen & Control Center
@@ -440,16 +440,17 @@ export function DayReader({
         <div className="articles-stack">
           {day.articles.map((article, idx) => {
             const url = resolveArticleAudioUrl(day.date, article.audio);
+            const isSelected = activeArticle?.id === article.id;
             return (
               <ArticleCard
                 key={article.id}
                 article={article}
                 articleNumber={idx + 1}
-                hasAudio={Boolean(url)}
-                isActiveArticle={activeArticle?.id === article.id}
+                hasAudio={Boolean(url) && !(isSelected && Boolean(audioError))}
+                isActiveArticle={isSelected}
                 isPlaying={isPlaying}
                 activeSentenceIndex={
-                  activeArticle?.id === article.id ? activeSentenceIndex : -1
+                  isSelected ? activeSentenceIndex : -1
                 }
                 onSelectArticle={handleSelectArticle}
                 onSentenceTap={handleSentenceTap}

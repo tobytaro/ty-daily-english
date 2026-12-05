@@ -1,7 +1,7 @@
 import type { ContentIndex, DayContent, Sentence } from '../types/content';
 
 export async function fetchContentIndex(): Promise<ContentIndex> {
-  const res = await fetch('/content/index.json', { cache: 'no-cache' });
+  const res = await fetch('/api/index', { cache: 'no-cache' });
   if (!res.ok) {
     throw new Error(`Could not load reading index (${res.status})`);
   }
@@ -10,7 +10,7 @@ export async function fetchContentIndex(): Promise<ContentIndex> {
 
 export async function fetchDayContent(date: string): Promise<DayContent> {
   const safeDate = encodeURIComponent(date);
-  const res = await fetch(`/content/${safeDate}/day.json`, { cache: 'no-cache' });
+  const res = await fetch(`/api/day/${safeDate}`, { cache: 'no-cache' });
   if (!res.ok) {
     throw new Error(`Could not load reading for ${date} (${res.status})`);
   }
@@ -23,10 +23,21 @@ export function resolveArticleAudioUrl(
 ): string | null {
   if (!audio || !audio.trim()) return null;
   const trimmed = audio.trim();
-  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+
+  // Never allow direct browser requests to Google Drive or arbitrary external URLs.
+  if (/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
+
+  if (trimmed.startsWith('/api/audio/')) {
     return trimmed;
   }
-  return `/content/${encodeURIComponent(dayDate)}/${encodeURIComponent(trimmed)}`;
+
+  // Normalize relative filenames (or legacy /content/<date>/<file> paths) to /api/audio/<date>/<filename>.
+  const filename = trimmed.split('/').filter(Boolean).pop();
+  if (!filename) return null;
+
+  return `/api/audio/${encodeURIComponent(dayDate)}/${encodeURIComponent(filename)}`;
 }
 
 export function isTimedSentence(
