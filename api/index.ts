@@ -6,10 +6,11 @@ import {
   resolveIndexJsonFile,
 } from './_lib/drive.js';
 import {
-  JSON_CACHE_CONTROL,
   NO_STORE_CACHE_CONTROL,
+  jsonCacheControlFor,
   sendJson,
   sendMethodNotAllowed,
+  wantsFreshRead,
   type ApiRequest,
   type ApiResponse,
 } from './_lib/http.js';
@@ -23,13 +24,15 @@ export default async function handler(
     return;
   }
 
+  const fresh = wantsFreshRead(req.url);
+
   try {
     const data = await downloadDriveJson<unknown>(
-      resolveIndexJsonFile,
+      (bypassCache) => resolveIndexJsonFile(fresh || bypassCache),
       'Reading index (index.json) was not found in Google Drive.',
     );
 
-    sendJson(res, 200, data, JSON_CACHE_CONTROL, req.method === 'HEAD');
+    sendJson(res, 200, data, jsonCacheControlFor(fresh), req.method === 'HEAD');
   } catch (err) {
     if (err instanceof DriveNotFoundError) {
       sendJson(res, 404, { error: err.message }, NO_STORE_CACHE_CONTROL);

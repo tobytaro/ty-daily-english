@@ -7,15 +7,6 @@
   ],
   "headers": [
     {
-      "source": "/api/(index|day/.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=60, stale-while-revalidate=300"
-        }
-      ]
-    },
-    {
       "source": "/content/(.*)\\.json",
       "headers": [
         {

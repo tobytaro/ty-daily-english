@@ -11,6 +11,21 @@ export const AUDIO_CACHE_CONTROL = 'public, max-age=3600, stale-while-revalidate
 export const IMAGE_CACHE_CONTROL = 'public, max-age=86400, stale-while-revalidate=604800';
 export const NO_STORE_CACHE_CONTROL = 'no-store';
 
+export function jsonCacheControlFor(fresh: boolean): string {
+  return fresh ? NO_STORE_CACHE_CONTROL : JSON_CACHE_CONTROL;
+}
+
+/** True when the client asked for a one-off pull-to-refresh read. */
+export function wantsFreshRead(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const refresh = new URL(url, 'http://localhost').searchParams.get('refresh');
+    return refresh !== null && /^[0-9]{1,20}$/.test(refresh);
+  } catch {
+    return false;
+  }
+}
+
 export function sendJson(
   res: ApiResponse,
   statusCode: number,

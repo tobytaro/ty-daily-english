@@ -1,20 +1,74 @@
 import type { ArticleImage, ContentIndex, DayContent, Sentence } from '../types/content';
+import { API_RUNTIME_CACHE } from './apiCacheRoutes.ts';
 
-export async function fetchContentIndex(): Promise<ContentIndex> {
-  const res = await fetch('/api/index', { cache: 'no-cache' });
-  if (!res.ok) {
-    throw new Error(`Could not load reading index (${res.status})`);
-  }
-  return (await res.json()) as ContentIndex;
+export interface ContentFetchOptions {
+  fresh?: boolean;
+  now?: number;
 }
 
-export async function fetchDayContent(date: string): Promise<DayContent> {
-  const safeDate = encodeURIComponent(date);
-  const res = await fetch(`/api/day/${safeDate}`, { cache: 'no-cache' });
-  if (!res.ok) {
-    throw new Error(`Could not load reading for ${date} (${res.status})`);
+export function contentFetchUrl(path: string, options?: ContentFetchOptions): string {
+  if (!options?.fresh) return path;
+  const stamp = options.now ?? Date.now();
+  return `${path}?refresh=${stamp}`;
+}
+
+export function contentFetchInit(options?: ContentFetchOptions): RequestInit {
+  if (options?.fresh) return { cache: 'reload' };
+  return { cache: 'no-cache' };
+}
+
+async function rememberFreshJson(canonicalPath: string, body: string): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  try {
+    const cache = await caches.open(API_RUNTIME_CACHE);
+    await cache.put(
+      canonicalPath,
+      new Response(body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      }),
+    );
+  } catch {
+    // Private mode and some embedded webviews block Cache Storage.
+    // The screen already has the fresh payload.
   }
-  return (await res.json()) as DayContent;
+}
+
+async function readJson<T>(res: Response, errorLabel: string): Promise<{ data: T; text: string }> {
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`${errorLabel} (${res.status})`);
+  }
+  try {
+    return { data: JSON.parse(text) as T, text };
+  } catch {
+    throw new Error(`${errorLabel} (invalid JSON)`);
+  }
+}
+
+export async function fetchContentIndex(options?: ContentFetchOptions): Promise<ContentIndex> {
+  const res = await fetch(contentFetchUrl('/api/index', options), contentFetchInit(options));
+  const { data, text } = await readJson<ContentIndex>(res, 'Could not load reading index');
+  if (options?.fresh) {
+    await rememberFreshJson('/api/index', text);
+  }
+  return data;
+}
+
+export async function fetchDayContent(
+  date: string,
+  options?: ContentFetchOptions,
+): Promise<DayContent> {
+  const canonical = `/api/day/${encodeURIComponent(date)}`;
+  const res = await fetch(contentFetchUrl(canonical, options), contentFetchInit(options));
+  const { data, text } = await readJson<DayContent>(
+    res,
+    `Could not load reading for ${date}`,
+  );
+  if (options?.fresh) {
+    await rememberFreshJson(canonical, text);
+  }
+  return data;
 }
 
 export function resolveArticleAudioUrl(

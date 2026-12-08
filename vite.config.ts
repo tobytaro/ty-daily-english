@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { jsonCacheControlFor, wantsFreshRead } from './api/_lib/http';
+import { CACHED_API_URL, FRESH_API_URL } from './src/lib/apiCacheRoutes.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const contentRoot = path.resolve(__dirname, 'content');
@@ -189,7 +191,7 @@ function localApiDevPlugin(): Plugin {
             req,
             res,
             path.resolve(contentRoot, 'index.json'),
-            'public, max-age=60, stale-while-revalidate=300',
+            jsonCacheControlFor(wantsFreshRead(req.url)),
           );
           return;
         }
@@ -200,7 +202,7 @@ function localApiDevPlugin(): Plugin {
             req,
             res,
             path.resolve(contentRoot, date, 'day.json'),
-            'public, max-age=60, stale-while-revalidate=300',
+            jsonCacheControlFor(wantsFreshRead(req.url)),
           );
           return;
         }
@@ -296,7 +298,11 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /^\/content\//],
         runtimeCaching: [
           {
-            urlPattern: /\/api\/(index|day\/[^/]+)$/,
+            urlPattern: FRESH_API_URL,
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: CACHED_API_URL,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'daily-english-api-v1',
