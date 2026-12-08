@@ -44,19 +44,22 @@ export function DayReader({
   const [duration, setDuration] = useState(0);
   const [audioError, setAudioError] = useState<string | null>(null);
 
-  // Reset player state cleanly when switching to a different day
+  const editionKey = day.articles.map((article) => article.id).join('\0');
+
+  // Reset playback when the open edition changes. A pull-to-refresh of the
+  // same articles must not pause audio the reader is already playing.
   useEffect(() => {
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
     }
     pendingSeekRef.current = null;
-    setActiveArticleId(day.articles[0]?.id ?? '');
+    setActiveArticleId(editionKey.split('\0')[0] ?? '');
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
     setAudioError(null);
-  }, [day.date, day.articles]);
+  }, [day.date, editionKey]);
 
   const activeArticle = useMemo(
     () => day.articles.find((a) => a.id === activeArticleId) ?? day.articles[0] ?? null,

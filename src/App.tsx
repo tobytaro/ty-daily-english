@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArchiveView } from './components/ArchiveView';
 import { DayReader } from './components/DayReader';
 import { Header } from './components/Header';
+import { PullToRefresh } from './components/PullToRefresh';
 import { fetchContentIndex, fetchDayContent } from './lib/content';
 import { parseRoute, routeToPath, type AppRoute } from './lib/router';
 import type { DayContent, DayIndexEntry } from './types/content';
@@ -17,6 +18,15 @@ export function App() {
   const [dayContent, setDayContent] = useState<DayContent | null>(null);
   const [dayLoading, setDayLoading] = useState(false);
   const [dayError, setDayError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+
+  const genRef = useRef(0);
+  const refreshingRef = useRef(false);
+  const loadedOnceRef = useRef(false);
+  const freshDateRef = useRef<string | null>(null);
+  const dayContentRef = useRef<DayContent | null>(null);
+  dayContentRef.current = dayContent;
 
   const navigate = useCallback((nextRoute: AppRoute) => {
     const nextPath = routeToPath(nextRoute);
@@ -43,6 +53,7 @@ export function App() {
     fetchContentIndex()
       .then((index) => {
         if (!cancelled) {
+          loadedOnceRef.current = true;
           setDays(index.days ?? []);
           setIndexLoading(false);
         }
@@ -71,38 +82,125 @@ export function App() {
 
   useEffect(() => {
     if (!targetDate) {
+      genRef.current += 1;
+      refreshingRef.current = false;
+      freshDateRef.current = null;
+      setRefreshing(false);
       setDayContent(null);
       setDayError(null);
       setDayLoading(false);
       return;
     }
 
+    if (
+      freshDateRef.current === targetDate &&
+      dayContentRef.current?.date === targetDate
+    ) {
+      setDayLoading(false);
+      setDayError(null);
+      return;
+    }
+
+    freshDateRef.current = null;
+    const gen = ++genRef.current;
+    refreshingRef.current = false;
+    setRefreshing(false);
     let cancelled = false;
     setDayLoading(true);
     setDayError(null);
 
     fetchDayContent(targetDate)
       .then((content) => {
-        if (!cancelled) {
-          setDayContent(content);
-          setDayLoading(false);
-          document.title = `${content.title} — T.Y.’s Daily English`;
-        }
+        if (cancelled || genRef.current !== gen) return;
+        setDayContent(content);
+        setDayLoading(false);
+        document.title = `${content.title} — T.Y.’s Daily English`;
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setDayContent(null);
-          setDayError(
-            err instanceof Error ? err.message : 'Failed to load this reading.',
-          );
-          setDayLoading(false);
-        }
+        if (cancelled || genRef.current !== gen) return;
+        setDayContent(null);
+        setDayError(err instanceof Error ? err.message : 'Failed to load this reading.');
+        setDayLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
   }, [targetDate]);
+
+  const refresh = useCallback(async () => {
+    if (refreshingRef.current) return;
+    const gen = ++genRef.current;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    setRefreshError(null);
+
+    const fail = (err: unknown) => {
+      if (genRef.current !== gen) return;
+      const message = err instanceof Error ? err.message : 'Could not refresh.';
+      if (loadedOnceRef.current) {
+        setRefreshError(
+          `Couldn't refresh. Still showing the last loaded reading. ${message}`,
+        );
+      } else {
+        setIndexError(message);
+      }
+    };
+
+    try {
+      if (route.kind === 'day') {
+        const [index, content] = await Promise.all([
+          fetchContentIndex({ fresh: true }),
+          fetchDayContent(route.date, { fresh: true }),
+        ]);
+        if (genRef.current !== gen) return;
+        loadedOnceRef.current = true;
+        freshDateRef.current = route.date;
+        setDays(index.days ?? []);
+        setDayContent(content);
+        setDayError(null);
+        setIndexError(null);
+        document.title = `${content.title} — T.Y.’s Daily English`;
+        return;
+      }
+
+      const index = await fetchContentIndex({ fresh: true });
+      if (genRef.current !== gen) return;
+      const nextDays = index.days ?? [];
+      if (route.kind !== 'today') {
+        loadedOnceRef.current = true;
+        setDays(nextDays);
+        setIndexError(null);
+        return;
+      }
+
+      const date = nextDays[0]?.date ?? null;
+      if (!date) {
+        loadedOnceRef.current = true;
+        setDays(nextDays);
+        setIndexError(null);
+        return;
+      }
+
+      const content = await fetchDayContent(date, { fresh: true });
+      if (genRef.current !== gen) return;
+      loadedOnceRef.current = true;
+      freshDateRef.current = date;
+      setDays(nextDays);
+      setDayContent(content);
+      setDayError(null);
+      setIndexError(null);
+      document.title = `${content.title} — T.Y.’s Daily English`;
+    } catch (err: unknown) {
+      fail(err);
+    } finally {
+      if (genRef.current === gen) {
+        refreshingRef.current = false;
+        setRefreshing(false);
+        setDayLoading(false);
+      }
+    }
+  }, [route]);
 
   useEffect(() => {
     if (route.kind === 'archive') {
@@ -113,42 +211,50 @@ export function App() {
   return (
     <div className="app-root">
       <Header route={route} onNavigate={navigate} />
-
-      {indexLoading ? (
-        <main className="status-main">
-          <p className="status-message">Loading daily reading…</p>
-        </main>
-      ) : indexError ? (
-        <main className="status-main">
-          <p className="status-message is-error">{indexError}</p>
-        </main>
-      ) : route.kind === 'archive' ? (
-        <ArchiveView days={days} onNavigate={navigate} />
-      ) : dayLoading ? (
-        <main className="status-main">
-          <p className="status-message">Loading edition…</p>
-        </main>
-      ) : dayError || !dayContent ? (
-        <main className="status-main">
-          <p className="status-message is-error">
-            {dayError ?? 'No reading edition found for this date.'}
-          </p>
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => navigate({ kind: 'archive' })}
-          >
-            Open Archive
-          </button>
-        </main>
-      ) : (
-        <DayReader
-          day={dayContent}
-          isLatest={dayContent.date === latestDate}
-          showArchiveBackLink={route.kind === 'day'}
-          onNavigate={navigate}
-        />
-      )}
+      <PullToRefresh
+        enabled={!indexLoading}
+        refreshing={refreshing}
+        error={refreshError}
+        onRefresh={() => {
+          void refresh();
+        }}
+      >
+        {indexLoading ? (
+          <main className="status-main">
+            <p className="status-message">Loading daily reading…</p>
+          </main>
+        ) : indexError ? (
+          <main className="status-main">
+            <p className="status-message is-error">{indexError}</p>
+          </main>
+        ) : route.kind === 'archive' ? (
+          <ArchiveView days={days} onNavigate={navigate} />
+        ) : dayLoading && dayContent?.date !== targetDate ? (
+          <main className="status-main">
+            <p className="status-message">Loading edition…</p>
+          </main>
+        ) : dayError || !dayContent ? (
+          <main className="status-main">
+            <p className="status-message is-error">
+              {dayError ?? 'No reading edition found for this date.'}
+            </p>
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => navigate({ kind: 'archive' })}
+            >
+              Open Archive
+            </button>
+          </main>
+        ) : (
+          <DayReader
+            day={dayContent}
+            isLatest={dayContent.date === latestDate}
+            showArchiveBackLink={route.kind === 'day'}
+            onNavigate={navigate}
+          />
+        )}
+      </PullToRefresh>
     </div>
   );
 }

@@ -94,6 +94,42 @@ a {
   flex-direction: column;
 }
 
+.pull-indicator {
+  overflow: hidden;
+  height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow-anchor: none;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+  transition: height 0.18s ease;
+}
+
+.pull-indicator.is-dragging {
+  transition: none;
+}
+
+.pull-indicator span {
+  display: block;
+  max-width: 680px;
+  padding: 0 18px 8px;
+}
+
+.pull-indicator.is-error {
+  height: auto;
+  color: #b43c2f;
+  padding-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pull-indicator {
+    transition: none;
+  }
+}
+
 /* Header */
 .site-header {
   position: sticky;
@@ -1015,12 +1051,19 @@ a {
   }
 }
 
-/* Standalone / Add to Home Screen polish */
+/* Standalone / Add to Home Screen polish.
+   iOS home-screen apps have no Safari pull-to-refresh; the gesture is custom.
+   Containing overscroll keeps the page from rubber-banding under that gesture. */
 @media (display-mode: standalone) {
   html,
   body {
     overscroll-behavior-y: contain;
   }
+}
+
+html.is-pulling,
+html.is-pulling body {
+  overscroll-behavior-y: none;
 }
 
 /* Wide inner display (~951px landscape & tablets/desktop): two-pane layout clear of the center crease */
