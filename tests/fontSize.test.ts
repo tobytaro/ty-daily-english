@@ -26,9 +26,9 @@ function createMemoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('font size tiers & storage', () => {
-  it('defines exactly 3 tiers with small as the default', () => {
+  it('defines exactly 3 tiers with medium as the default', () => {
     assert.deepEqual(FONT_SIZES, ['small', 'medium', 'large']);
-    assert.equal(DEFAULT_FONT_SIZE, 'small');
+    assert.equal(DEFAULT_FONT_SIZE, 'medium');
     assert.equal(isFontSize('small'), true);
     assert.equal(isFontSize('medium'), true);
     assert.equal(isFontSize('large'), true);
@@ -37,15 +37,15 @@ describe('font size tiers & storage', () => {
     assert.equal(isFontSize(null), false);
   });
 
-  it('defaults to small for first-time users and invalid stored values', () => {
+  it('defaults to medium for first-time users and invalid stored values', () => {
     const empty = createMemoryStorage();
-    assert.equal(getStoredFontSize(empty), 'small');
+    assert.equal(getStoredFontSize(empty), 'medium');
 
     const invalid = createMemoryStorage({ [FONT_SIZE_STORAGE_KEY]: 'huge' });
-    assert.equal(getStoredFontSize(invalid), 'small');
-    assert.equal(parseFontSize(null), 'small');
-    assert.equal(parseFontSize(undefined), 'small');
-    assert.equal(parseFontSize('xl'), 'small');
+    assert.equal(getStoredFontSize(invalid), 'medium');
+    assert.equal(parseFontSize(null), 'medium');
+    assert.equal(parseFontSize(undefined), 'medium');
+    assert.equal(parseFontSize('xl'), 'medium');
   });
 
   it('persists and restores each tier across reloads', () => {
@@ -68,10 +68,10 @@ describe('font size tiers & storage', () => {
       },
     };
 
-    assert.equal(getStoredFontSize(brokenStorage), 'small');
-    assert.equal(getStoredFontSize(null), 'small');
+    assert.equal(getStoredFontSize(brokenStorage), 'medium');
+    assert.equal(getStoredFontSize(null), 'medium');
     assert.doesNotThrow(() => setStoredFontSize('large', brokenStorage));
-    assert.doesNotThrow(() => setStoredFontSize('medium', null));
+    assert.doesNotThrow(() => setStoredFontSize('small', null));
   });
 
   it('applies the chosen tier to the root element dataset', () => {
@@ -90,18 +90,18 @@ describe('font size CSS tiers and layout invariants', () => {
   const cssPath = path.resolve(import.meta.dirname, '../src/index.css');
   const css = fs.readFileSync(cssPath, 'utf8');
 
-  it('maps the current body sizes to small and scales medium and large clearly upward', () => {
+  it('defaults to medium and keeps the original body sizes on small with large clearly above medium', () => {
     assert.match(css, /\.article-body\s*\{[^}]*font-size:\s*var\(--reader-body-size\);/);
     assert.match(css, /\.article-body\s*\{[^}]*line-height:\s*var\(--reader-body-line-height\);/);
 
-    // Default single-column tiers: 1.125rem (small) < 1.3125rem (medium) < 1.5rem (large)
-    assert.match(css, /:root\s*\{[^}]*--reader-body-size:\s*1\.125rem;/);
-    assert.match(css, /:root\[data-font-size='medium'\]\s*\{[^}]*--reader-body-size:\s*1\.3125rem;/);
+    // Default single-column tiers: 1.125rem (small) < 1.3125rem (medium/default) < 1.5rem (large)
+    assert.match(css, /:root\s*\{[^}]*--reader-body-size:\s*1\.3125rem;/);
+    assert.match(css, /:root\[data-font-size='small'\]\s*\{[^}]*--reader-body-size:\s*1\.125rem;/);
     assert.match(css, /:root\[data-font-size='large'\]\s*\{[^}]*--reader-body-size:\s*1\.5rem;/);
 
-    // Narrow & Duo dual-pane tiers: 1.08rem (small) < 1.25rem (medium) < 1.4375rem (large)
-    assert.match(css, /@media \(min-width: 820px\), \(min-width: 680px\) and \(horizontal-viewport-segments: 2\)\s*\{\s*:root\s*\{[^}]*--reader-body-size:\s*1\.08rem;/);
-    assert.match(css, /--reader-body-size:\s*1\.25rem;/);
+    // Narrow & Duo dual-pane tiers: 1.08rem (small) < 1.25rem (medium/default) < 1.4375rem (large)
+    assert.match(css, /@media \(min-width: 820px\), \(min-width: 680px\) and \(horizontal-viewport-segments: 2\)\s*\{\s*:root\s*\{[^}]*--reader-body-size:\s*1\.25rem;/);
+    assert.match(css, /:root\[data-font-size='small'\]\s*\{[^}]*--reader-body-size:\s*1\.08rem;/);
     assert.match(css, /--reader-body-size:\s*1\.4375rem;/);
   });
 

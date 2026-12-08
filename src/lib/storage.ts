@@ -3,7 +3,7 @@ export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
 
 export const FONT_SIZES = ['small', 'medium', 'large'] as const;
 export type FontSize = (typeof FONT_SIZES)[number];
-export const DEFAULT_FONT_SIZE: FontSize = 'small';
+export const DEFAULT_FONT_SIZE: FontSize = 'medium';
 
 const PLAYBACK_RATE_KEY = 'ty-daily-english:playback-rate';
 export const FONT_SIZE_STORAGE_KEY = 'ty-daily-english:font-size';

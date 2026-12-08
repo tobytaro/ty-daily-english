@@ -31,17 +31,17 @@
   --pane-pad-x: calc(var(--pane-edge) + var(--safe-x));
   --fold-gap: clamp(32px, 5vw, 56px);
   --pane-columns: minmax(0, 1fr) minmax(0, 1fr);
-  --reader-body-size: 1.125rem;
-  --reader-body-line-height: 1.82;
-  --reader-vocab-word-size: 0.98rem;
-  --reader-vocab-meaning-size: 0.94rem;
-}
-
-:root[data-font-size='medium'] {
   --reader-body-size: 1.3125rem;
   --reader-body-line-height: 1.76;
   --reader-vocab-word-size: 1.06rem;
   --reader-vocab-meaning-size: 1.02rem;
+}
+
+:root[data-font-size='small'] {
+  --reader-body-size: 1.125rem;
+  --reader-body-line-height: 1.82;
+  --reader-vocab-word-size: 0.98rem;
+  --reader-vocab-meaning-size: 0.94rem;
 }
 
 :root[data-font-size='large'] {
@@ -1094,13 +1094,13 @@ a {
 /* Narrow phone adjustments (~360px–440px, including outer portrait ~382px and split ~385px) */
 @media (max-width: 440px) {
   :root {
-    --reader-body-size: 1.08rem;
-    --reader-body-line-height: 1.78;
-  }
-
-  :root[data-font-size='medium'] {
     --reader-body-size: 1.25rem;
     --reader-body-line-height: 1.74;
+  }
+
+  :root[data-font-size='small'] {
+    --reader-body-size: 1.08rem;
+    --reader-body-line-height: 1.78;
   }
 
   :root[data-font-size='large'] {
@@ -1192,13 +1192,13 @@ html.is-pulling body {
    symmetric horizontal safe insets keep both panes equal width and centered on the crease */
 @media (min-width: 820px), (min-width: 680px) and (horizontal-viewport-segments: 2) {
   :root {
-    --reader-body-size: 1.08rem;
-    --reader-body-line-height: 1.78;
-  }
-
-  :root[data-font-size='medium'] {
     --reader-body-size: 1.25rem;
     --reader-body-line-height: 1.74;
+  }
+
+  :root[data-font-size='small'] {
+    --reader-body-size: 1.08rem;
+    --reader-body-line-height: 1.78;
   }
 
   :root[data-font-size='large'] {
